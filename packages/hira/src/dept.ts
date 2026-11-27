@@ -57,11 +57,23 @@ export function deptsInName(name: string): string[] {
  * 리드의 대표 진료과 1개. 진단 질문·메일 문구가 이 값으로 갈린다.
  *  1) 병원명에 진료과가 있으면 그중 첫 번째 ("○○피부과의원" → 피부과)
  *  2) 이름에 없고 심평원 진료과 태그가 하나뿐이면 그 과목
- *  3) 그 외(이름에 과목이 없고 여러 과목을 보는 의원)는 null — 사람이 정하기 전에는 진단·발송하지 않는다
+ *  3) 심평원 과목별 전문의 수가 있으면 전문의가 가장 많은 과목 (동률이면 정하지 않음)
+ *  4) 그 외(전문의 없는 일반의 의원, 동률인 여러 과목)는 null — 사람이 정하기 전에는 진단·발송하지 않는다
  */
-export function deriveDept(name: string, deptTags: readonly string[] = []): string | null {
+export function deriveDept(name: string, deptTags: readonly string[] = [], specialists?: Record<string, number> | null): string | null {
   const inName = deptsInName(name);
   if (inName.length) return inName[0]!;
   const known = deptTags.filter((t) => DEPT_NAMES.includes(t));
-  return known.length === 1 ? known[0]! : null;
+  if (known.length === 1) return known[0]!;
+  return topSpecialty(specialists);
+}
+
+/** 전문의 수가 단독 1위인 과목. 전문의가 없거나 1위가 동률이면 null */
+export function topSpecialty(specialists?: Record<string, number> | null): string | null {
+  const ranked = Object.entries(specialists ?? {})
+    .filter(([dept, n]) => n > 0 && DEPT_NAMES.includes(dept))
+    .sort((a, b) => b[1] - a[1]);
+  if (!ranked.length) return null;
+  if (ranked.length > 1 && ranked[1]![1] === ranked[0]![1]) return null;
+  return ranked[0]![0];
 }

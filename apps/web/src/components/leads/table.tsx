@@ -19,8 +19,10 @@ export function LeadsTable({ rows, selected, onSelect }: { rows: LeadRow[]; sele
       <thead className="sticky top-0 z-10 bg-background">
         <tr className="h-10 border-b text-left text-xs font-medium text-muted-foreground">
           <th className="pl-4 pr-2 min-w-[180px]">병원명</th>
-          <th className="px-2">지역</th>
           <th className="px-2">진료과</th>
+          <th className="px-2">전화</th>
+          <th className="px-2">이메일</th>
+          <th className="px-2">지역</th>
           <th className="px-2">종별</th>
           <th className="px-2 text-right">개원</th>
           <th className="px-2 text-right">의사</th>
@@ -45,8 +47,18 @@ export function LeadsTable({ rows, selected, onSelect }: { rows: LeadRow[]; sele
               </Link>
               {audited && <span className={cn("ml-1.5 text-[10px]", approved ? "text-primary" : "text-muted-foreground")}>{approved ? "승인" : "진단"}</span>}
             </td>
-            <td className="px-2 whitespace-nowrap">{[l.sggu, l.emd].filter(Boolean).join(" ")}</td>
             <td className="px-2 whitespace-nowrap">{l.dept ?? <span className="text-muted-foreground">미분류</span>}</td>
+            <td className="px-2 tabular">{phone ?? <span className="text-muted-foreground">—</span>}</td>
+            <td className="px-2">
+              {email ? (
+                <span className="inline-block max-w-[220px] truncate align-bottom" title={email}>{email}</span>
+              ) : l.emailManualCheck ? (
+                <span className="text-destructive" title="수집거부 도메인 · 수동 확인">수동 확인</span>
+              ) : (
+                <span className="text-muted-foreground">—</span>
+              )}
+            </td>
+            <td className="px-2 whitespace-nowrap">{[l.sggu, l.emd].filter(Boolean).join(" ")}</td>
             <td className="px-2">{l.clName ?? l.clCd ?? "—"}</td>
             <td className="px-2 text-right tabular">{years(l.estDate) ? `${years(l.estDate)}년` : "—"}</td>
             <td className="px-2 text-right tabular">{l.doctorCnt ?? "—"}</td>
@@ -55,10 +67,8 @@ export function LeadsTable({ rows, selected, onSelect }: { rows: LeadRow[]; sele
             <td className="px-2 text-right tabular">{l.reviewCnt ?? "—"}</td>
             <td className="px-2 text-right tabular">{l.geoScore ?? "—"}</td>
             <td className="px-2 whitespace-nowrap">
-              {email ? <span title={email}>✉︎</span> : l.emailManualCheck ? <span className="text-destructive" title="수집거부 도메인 · 수동 확인">✉︎?</span> : <span className="text-muted-foreground" title="이메일 없음">—</span>}
-              {phone && <span className="ml-1" title={phone}>☎</span>}
-              {form && <span className="ml-1" title={form}>▤</span>}
-              {l.phoneFirst && <span className="ml-1.5 text-[10px] text-muted-foreground">전화 우선</span>}
+              {form ? <span title={form}>▤ 문의폼</span> : !l.phoneFirst && <span className="text-muted-foreground">—</span>}
+              {l.phoneFirst && <span className={cn("text-[10px] text-muted-foreground", form && "ml-1.5")}>전화 우선</span>}
             </td>
             <td className="px-2" onClick={(e) => e.stopPropagation()}>
               {l.tier === "EXCLUDED" ? (

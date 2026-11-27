@@ -67,7 +67,8 @@ export const leads = pgTable(
     doctorCnt: integer("doctor_cnt"),
     staffEst: integer("staff_est"), // 추정, UI에 "추정" 표시
     deptTags: text("dept_tags").array().notNull().default([]),
-    dept: text("dept"), // 대표 진료과 1개 (병원명 → 단일 태그 순으로 추정, 없으면 null = 미분류). 진단 질문·메일 문구 기준
+    dept: text("dept"), // 대표 진료과 1개 (병원명 → 단일 태그 → 전문의 수 순으로 추정, 없으면 null = 미분류). 진단 질문·메일 문구 기준
+    deptSpecialists: jsonb("dept_specialists").$type<Record<string, number>>(), // 심평원 과목별 전문의 수 (조회한 리드만, null = 미조회)
     tier: tierEnum("tier"),
     tierOverride: tierEnum("tier_override"),
     status: leadStatusEnum("status").notNull().default("listed"),

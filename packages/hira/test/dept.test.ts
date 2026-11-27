@@ -34,4 +34,13 @@ describe("deriveDept", () => {
     expect(deriveDept("도봉제일의원", ["내과", "정형외과", "피부과"])).toBeNull();
     expect(deriveDept("서울노보스병원", [])).toBeNull();
   });
+  it("이름·단일 태그로 못 정하면 전문의가 가장 많은 과목", () => {
+    expect(deriveDept("도봉제일의원", ["내과", "정형외과", "피부과"], { 내과: 0, 정형외과: 1, 피부과: 0 })).toBe("정형외과");
+    expect(deriveDept("서울노보스병원", ["내과", "정형외과"], { 내과: 1, 정형외과: 3 })).toBe("정형외과");
+  });
+  it("전문의가 없거나 1위가 동률이면 미분류", () => {
+    expect(deriveDept("도봉제일의원", ["내과", "피부과"], { 내과: 0, 피부과: 0 })).toBeNull();
+    expect(deriveDept("도봉제일의원", ["내과", "피부과"], { 내과: 1, 피부과: 1 })).toBeNull();
+    expect(deriveDept("세종속편한내과의원", ["내과", "피부과"], { 내과: 0, 피부과: 2 })).toBe("내과");
+  });
 });

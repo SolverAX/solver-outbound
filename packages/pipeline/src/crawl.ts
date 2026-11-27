@@ -118,7 +118,7 @@ async function hasEmail(ctx: PipelineContext, leadId: string): Promise<boolean> 
 }
 
 /** 배치: 아직 크롤 안 된(또는 강제) 리드를 워커 풀로 돈다 (느린 사이트가 다른 사이트를 막지 않음) */
-export async function runCrawlBatch(ctx: PipelineContext, opts: { leadIds?: string[]; limit?: number; force?: boolean } = {}) {
+export async function runCrawlBatch(ctx: PipelineContext, opts: { leadIds?: string[]; limit?: number; force?: boolean; parallel?: number } = {}) {
   let targets: Lead[];
   if (opts.leadIds?.length) {
     targets = await ctx.db.query.leads.findMany({ where: (l, { inArray }) => inArray(l.id, opts.leadIds!) });
@@ -147,7 +147,7 @@ export async function runCrawlBatch(ctx: PipelineContext, opts: { leadIds?: stri
     targets = rows.map((r) => r.lead);
   }
   const results: CrawlOneResult[] = [];
-  const parallel = ctx.settings.crawl.parallelDomains;
+  const parallel = opts.parallel ?? ctx.settings.crawl.parallelDomains;
   let next = 0;
   const worker = async () => {
     while (next < targets.length) {

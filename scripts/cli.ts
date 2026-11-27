@@ -22,7 +22,7 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { audits, leads, messages, tasks } from "@solver/db";
 import { LEAD_STATUS_LABEL, isDryRun } from "@solver/shared";
 import { SIDO_CODES } from "@solver/hira";
-import { createContext, runList, importCsvRows, runCrawlBatch, auditLead, backfillDept, approveAudit, importPlaceData, prepareMail, sendPrepared, listQueued, pollGmail, runFollowup, runDailyDigest, runWeeklyDigest, type PlaceInput } from "@solver/pipeline";
+import { createContext, runList, importCsvRows, runCrawlBatch, auditLead, backfillDept, fetchDeptSpecialists, approveAudit, importPlaceData, prepareMail, sendPrepared, listQueued, pollGmail, runFollowup, runDailyDigest, runWeeklyDigest, type PlaceInput } from "@solver/pipeline";
 
 const ctx = createContext();
 const program = new Command().name("outreach").description(`병의원 GEO 아웃리치 CLI (DRY_RUN=${isDryRun()})`);
@@ -50,7 +50,14 @@ program
   .command("dept")
   .description("대표 진료과 분류 (기본: 비어 있는 리드만)")
   .option("--force", "전부 다시 계산 (수동 지정도 덮어씀)")
+  .option("--fetch", "미분류 리드의 과목별 전문의 수를 심평원에서 받아 분류")
+  .option("--limit <n>", "--fetch 최대 건수")
+  .option("--parallel <n>", "--fetch 동시 요청 수", "4")
   .action(async (o) => {
+    if (o.fetch) {
+      console.log(await fetchDeptSpecialists(ctx, { limit: o.limit ? Number(o.limit) : undefined, parallel: Number(o.parallel) }));
+      process.exit(0);
+    }
     const r = await backfillDept(ctx, { force: o.force });
     console.table(r.byDept);
     console.log({ scanned: r.scanned, assigned: r.assigned, unclassified: r.unclassified });
@@ -74,8 +81,9 @@ program
   .option("--force", "이미 크롤한 리드도 다시")
   .option("--limit <n>", "최대", "50")
   .option("--lead <id>", "리드 1개")
+  .option("--parallel <n>", "동시에 도는 도메인 수 (도메인당 간격은 그대로)")
   .action(async (o) => {
-    const r = await runCrawlBatch(ctx, { force: o.force, limit: Number(o.limit), leadIds: o.lead ? [o.lead] : undefined });
+    const r = await runCrawlBatch(ctx, { force: o.force, limit: Number(o.limit), parallel: o.parallel ? Number(o.parallel) : undefined, leadIds: o.lead ? [o.lead] : undefined });
     console.log(r.summary);
     process.exit(0);
   });
