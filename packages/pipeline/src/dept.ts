@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
-import { leads } from "@solver/db";
+import { crawlResults, leads } from "@solver/db";
 import { HiraClient, deriveDept } from "@solver/hira";
 import type { PipelineContext } from "./context";
 
@@ -9,14 +9,22 @@ import type { PipelineContext } from "./context";
  */
 export async function backfillDept(ctx: PipelineContext, opts: { force?: boolean } = {}): Promise<{ scanned: number; assigned: number; unclassified: number; byDept: Record<string, number> }> {
   const rows = await ctx.db
-    .select({ id: leads.id, name: leads.name, deptTags: leads.deptTags, dept: leads.dept, deptSpecialists: leads.deptSpecialists })
+    .select({
+      id: leads.id,
+      name: leads.name,
+      deptTags: leads.deptTags,
+      dept: leads.dept,
+      deptSpecialists: leads.deptSpecialists,
+      // 최신 크롤의 요약 + 진료 항목 (전문의 수로 못 정한 리드의 추정 근거)
+      siteText: sql<string | null>`(select concat_ws(' ', cr.summary, array_to_string(cr.services, ' ')) from ${crawlResults} cr where cr.lead_id = "leads"."id" and cr.summary is not null order by cr.fetched_at desc limit 1)`,
+    })
     .from(leads)
     .where(opts.force ? sql`true` : isNull(leads.dept));
   const groups = new Map<string, string[]>();
   const cleared: string[] = [];
   let unclassified = 0;
   for (const r of rows) {
-    const dept = deriveDept(r.name, r.deptTags, r.deptSpecialists);
+    const dept = deriveDept(r.name, r.deptTags, r.deptSpecialists, r.siteText);
     if (!dept) {
       unclassified += 1;
       if (r.dept) cleared.push(r.id);
